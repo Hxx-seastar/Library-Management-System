@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}罚款管理{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div>
+    <h1>{{ '罚款管理' if staff else '我的罚款' }}</h1>
+    <p class="sub">逾期按每天 {{ rate|money }} 元计费；减免需填写理由并由馆员审批</p>
+  </div>
+  {% if not staff %}
+    <div class="stat" style="padding:10px 16px">
+      <div class="label">我的待缴</div>
+      <div class="value danger" style="font-size:20px">{{ my_unpaid|money }} 元</div>
+    </div>
+  {% endif %}
+</div>
+
+<div class="grid cols-3" style="margin-bottom:18px">
+  <div class="stat">
+    <div class="label">待缴纳</div>
+    <div class="value danger">{{ totals.get('unpaid', {}).get('count', 0) }} 笔 · {{ (totals.get('unpaid', {}).get('amount', 0))|money }} 元</div>
+  </div>
+  <div class="stat">
+    <div class="label">已缴纳</div>
+    <div class="value success">{{ totals.get('paid', {}).get('count', 0) }} 笔 · {{ (totals.get('paid', {}).get('amount', 0))|money }} 元</div>
+  </div>
+  <div class="stat">
+    <div class="label">已减免</div>
+    <div class="value">{{ totals.get('waived', {}).get('count', 0) }} 笔 · {{ (totals.get('waived', {}).get('amount', 0))|money }} 元</div>
+  </div>
+</div>
+
+<form class="card filters" method="get">
+  <div class="field">
+    <label>状态</label>
+    <select name="status">
+      <option value="">全部状态</option>
+      <option value="unpaid" {% if status == 'unpaid' %}selected{% endif %}>待缴纳</option>
+      <option value="paid" {% if status == 'paid' %}selected{% endif %}>已缴纳</option>
+      <option value="waived" {% if status == 'waived' %}selected{% endif %}>已减免</option>
+    </select>
+  </div>
+  {% if staff %}
+  <div class="field" style="flex:2">
+    <label>检索读者 / 图书</label>
+    <input name="q" value="{{ q }}" placeholder="账号、姓名或书名">
+  </div>
+  {% endif %}
+  <div class="actions">
+    <button class="btn" type="submit">筛选</button>
+    <a class="btn ghost" href="{{ url_for('fines.index') }}">重置</a>
+  </div>
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        {% if staff %}<th>读者</th>{% endif %}
+        <th>图书</th><th class="num">逾期天数</th><th class="num">金额（元）</th>
+        <th>状态</th><th>产生时间</th><th>处理信息</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for f in fines %}
+      <tr>
+        <td class="muted">{{ f.id }}</td>
+        {% if staff %}
+          <td>{{ f.reader_name }}<div class="muted">{{ f.reader_username }}</div></td>
+        {% endif %}
+        <td>{{ f.title }}<div class="muted">应还 {{ f.due_date }}</div></td>
+        <td class="num">{{ f.days }}</td>
+        <td class="num">{{ f.amount|money }}</td>
+        <td>
+          {% if f.status == 'unpaid' %}<span class="badge red">待缴纳</span>
+          {% elif f.status == 'paid' %}<span class="badge green">已缴纳</span>
+          {% else %}<span class="badge gray">已减免</span>{% endif %}
+        </td>
+        <td class="muted">{{ f.created_at }}</td>
+        <td class="muted">
+          {% if f.handled_at %}{{ f.handled_at }}{% endif %}
+          {% if f.remark %}<div>理由：{{ f.remark }}</div>{% endif %}
+        </td>
+        <td>
+          {% if f.status == 'unpaid' %}
+            <form class="inline" method="post" action="{{ url_for('fines.pay', fine_id=f.id) }}">
+              <button class="btn small" type="submit">缴纳</button>
+            </form>
+            {% if staff %}
+            <form class="inline" method="post" action="{{ url_for('fines.waive', fine_id=f.id) }}"
+                  onsubmit="return confirm('确认减免该笔罚款？');">
+              <input name="remark" placeholder="减免理由" required
+                     style="width:120px;display:inline-block;padding:4px 8px">
+              <button class="btn ghost small" type="submit">减免</button>
+            </form>
+            {% endif %}
+          {% else %}
+            <span class="muted">—</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="{{ 9 if staff else 8 }}" class="empty">暂无罚款记录</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

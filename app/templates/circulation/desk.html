@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}借还台{% endblock %}
+{% block content %}
+<h1>借还台</h1>
+<p class="sub">按读者账号或姓名查询，办理借出、归还与续借</p>
+
+<div class="grid cols-2">
+  <div class="card">
+    <h2>查询读者</h2>
+    <form class="filters" method="get" action="{{ url_for('circulation.desk') }}">
+      <div class="field">
+        <label>读者账号 / 姓名</label>
+        <input name="q" value="{{ q }}" placeholder="如 student01 或 张三">
+      </div>
+      <div class="actions"><button class="btn" type="submit">查询</button></div>
+    </form>
+    {% if readers and not reader %}
+      <table style="margin-top:12px">
+        <thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>状态</th><th></th></tr></thead>
+        <tbody>
+        {% for u in readers %}
+          <tr>
+            <td>{{ u.username }}</td>
+            <td>{{ u.name }}</td>
+            <td>{{ role_text[u.role] }}</td>
+            <td><span class="badge {{ 'green' if u.status == 'active' else 'red' }}">{{ status_text[u.status] }}</span></td>
+            <td><a class="btn ghost small" href="{{ url_for('circulation.desk', q=u.username) }}">选择</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>办理借出</h2>
+    <form method="post" action="{{ url_for('circulation.borrow') }}">
+      <div class="form-row">
+        <div class="field">
+          <label>读者账号</label>
+          <input name="username" value="{{ reader.username if reader else q }}" required>
+        </div>
+        <div class="field">
+          <label>图书 ISBN</label>
+          <input name="isbn" placeholder="扫描或输入 ISBN" required>
+        </div>
+      </div>
+      <button class="btn" type="submit">确认借出</button>
+    </form>
+    <p class="muted" style="margin-top:10px">系统会自动校验读者状态、借阅上限、库存与逾期情况，并计算应还日期。</p>
+  </div>
+</div>
+
+{% if reader %}
+<div class="card">
+  <div class="toolbar" style="margin-bottom:8px">
+    <div>
+      <h2 style="margin:0">{{ reader.name }}（{{ reader.username }}）</h2>
+      <p class="muted" style="margin:0">
+        {{ role_text[reader.role] }} ·
+        <span class="badge {{ 'green' if reader.status == 'active' else 'red' }}">{{ status_text[reader.status] }}</span>
+        · 当前在借 {{ records|length }} 册
+      </p>
+    </div>
+    <a class="btn ghost small" href="{{ url_for('circulation.desk') }}">清除</a>
+  </div>
+  <table>
+    <thead><tr><th>图书</th><th>ISBN</th><th>借出</th><th>应还</th><th>续借</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for r in records %}
+      <tr>
+        <td class="book-title">{{ r.title }}</td>
+        <td class="muted">{{ r.isbn }}</td>
+        <td>{{ r.borrow_date }}</td>
+        <td>{{ r.due_date }}</td>
+        <td>{{ r.renew_count }} 次</td>
+        <td>
+          {% if r|overdue_days > 0 %}<span class="badge red">逾期 {{ r|overdue_days }} 天</span>
+          {% else %}<span class="badge blue">借阅中</span>{% endif %}
+        </td>
+        <td>
+          <form class="inline" method="post" action="{{ url_for('circulation.give_back', record_id=r.id) }}">
+            <button class="btn small" type="submit">归还</button>
+          </form>
+          {% if r|overdue_days == 0 %}
+          <form class="inline" method="post" action="{{ url_for('circulation.renew', record_id=r.id) }}">
+            <button class="btn ghost small" type="submit">续借</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="empty">该读者当前没有在借图书</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>今日借还动态</h2>
+  <table>
+    <thead><tr><th>读者</th><th>图书</th><th>借出</th><th>应还</th><th>归还</th><th>状态</th></tr></thead>
+    <tbody>
+    {% for r in recent %}
+      <tr>
+        <td>{{ r.reader_name }}</td>
+        <td>{{ r.title }}</td>
+        <td>{{ r.borrow_date }}</td>
+        <td>{{ r.due_date }}</td>
+        <td>{{ r.return_date or '—' }}</td>
+        <td>
+          {% if r.status == 'returned' %}<span class="badge green">已归还</span>
+          {% elif r|overdue_days > 0 %}<span class="badge red">逾期</span>
+          {% else %}<span class="badge blue">借阅中</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="empty">今天还没有借还记录</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

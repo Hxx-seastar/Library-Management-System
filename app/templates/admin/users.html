@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}读者管理{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div>
+    <h1>用户管理</h1>
+    <p class="sub">读者注册、挂失、注销与角色调整；不同角色的借阅上限与期限在“参数配置”中设置</p>
+  </div>
+</div>
+
+{% if g.user.role == 'admin' %}
+<div class="card">
+  <h2>新增用户</h2>
+  <form method="post" action="{{ url_for('admin.create_user') }}">
+    <div class="form-row">
+      <div class="field"><label>账号</label><input name="username" required></div>
+      <div class="field"><label>姓名</label><input name="name" required></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>初始密码（至少 6 位）</label><input name="password" required></div>
+      <div class="field">
+        <label>角色</label>
+        <select name="role">
+          <option value="student">学生</option>
+          <option value="teacher">教师</option>
+          <option value="librarian">馆员</option>
+          <option value="admin">管理员</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" type="submit">创建用户</button>
+  </form>
+</div>
+{% endif %}
+
+<form class="card filters" method="get">
+  <div class="field" style="flex:2">
+    <label>关键词</label>
+    <input name="q" value="{{ q }}" placeholder="账号 / 姓名 / 邮箱">
+  </div>
+  <div class="field">
+    <label>角色</label>
+    <select name="role">
+      <option value="">全部角色</option>
+      {% for key, text in role_text.items() %}
+        <option value="{{ key }}" {% if key == role %}selected{% endif %}>{{ text }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label>状态</label>
+    <select name="status">
+      <option value="">全部状态</option>
+      {% for key, text in status_text.items() %}
+        <option value="{{ key }}" {% if key == status %}selected{% endif %}>{{ text }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="actions">
+    <button class="btn" type="submit">筛选</button>
+    <a class="btn ghost" href="{{ url_for('admin.users') }}">重置</a>
+  </div>
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>账号</th><th>姓名</th><th>角色</th><th>状态</th><th class="num">在借</th>
+      <th>联系方式</th><th>注册时间</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td>{{ u.username }}</td>
+        <td>{{ u.name }}</td>
+        <td>
+          {% if g.user.role == 'admin' and u.id != g.user.id %}
+            <form class="inline" method="post" action="{{ url_for('admin.change_role', user_id=u.id) }}">
+              <select name="role" onchange="this.form.submit()" style="width:auto;padding:3px 6px">
+                {% for key, text in role_text.items() %}
+                  <option value="{{ key }}" {% if key == u.role %}selected{% endif %}>{{ text }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          {% else %}
+            {{ role_text[u.role] }}
+          {% endif %}
+        </td>
+        <td>
+          <span class="badge {{ 'green' if u.status == 'active' else ('amber' if u.status == 'lost' else 'gray') }}">
+            {{ status_text[u.status] }}
+          </span>
+        </td>
+        <td class="num">{{ u.borrowing }}</td>
+        <td class="muted">{{ u.email or u.phone or '—' }}</td>
+        <td class="muted">{{ u.created_at }}</td>
+        <td>
+          {% if u.id == g.user.id %}
+            <span class="muted">当前登录</span>
+          {% else %}
+            {% if u.status != 'active' %}
+              <form class="inline" method="post" action="{{ url_for('admin.change_status', user_id=u.id) }}">
+                <input type="hidden" name="status" value="active">
+                <button class="btn ghost small" type="submit">恢复</button>
+              </form>
+            {% endif %}
+            {% if u.status != 'lost' %}
+              <form class="inline" method="post" action="{{ url_for('admin.change_status', user_id=u.id) }}">
+                <input type="hidden" name="status" value="lost">
+                <button class="btn ghost small" type="submit">挂失</button>
+              </form>
+            {% endif %}
+            {% if u.status != 'inactive' %}
+              <form class="inline" method="post" action="{{ url_for('admin.change_status', user_id=u.id) }}"
+                    onsubmit="return confirm('注销后该账号将无法登录，确认？');">
+                <input type="hidden" name="status" value="inactive">
+                <button class="btn danger ghost small" type="submit">注销</button>
+              </form>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="empty">没有符合条件的用户</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

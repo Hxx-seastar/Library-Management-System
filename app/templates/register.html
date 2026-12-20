@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}注册{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <h1>读者注册</h1>
+  <p class="sub">注册后默认为学生读者，借阅上限与期限由系统参数决定</p>
+  <form method="post">
+    <div class="form-row">
+      <div class="field">
+        <label for="username">账号</label>
+        <input id="username" name="username" required>
+      </div>
+      <div class="field">
+        <label for="name">姓名</label>
+        <input id="name" name="name" required>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="password">密码（至少 6 位）</label>
+        <input id="password" name="password" type="password" required>
+      </div>
+      <div class="field">
+        <label for="confirm">确认密码</label>
+        <input id="confirm" name="confirm" type="password" required>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="email">邮箱（选填）</label>
+        <input id="email" name="email" type="email">
+      </div>
+      <div class="field">
+        <label for="phone">手机（选填）</label>
+        <input id="phone" name="phone">
+      </div>
+    </div>
+    <button class="btn" type="submit" style="width:100%">提交注册</button>
+  </form>
+  <p class="muted" style="margin-top:16px;text-align:center">
+    已有账号？<a href="{{ url_for('auth.login') }}">返回登录</a>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div>
+    <h1>{{ book.title }}</h1>
+    <p class="sub">{{ book.author }} · {{ book.publisher or '出版社未录入' }} · {{ book.pub_date or '出版日期未录入' }}</p>
+  </div>
+  <div>
+    <a class="btn ghost" href="{{ url_for('books.index') }}">返回列表</a>
+    {% if g.user.role in ('librarian', 'admin') %}
+      <a class="btn ghost" href="{{ url_for('books.edit', book_id=book.id) }}">编辑</a>
+      <form class="inline" method="post" action="{{ url_for('books.toggle', book_id=book.id) }}">
+        <button class="btn ghost" type="submit">{{ '下架' if book.status == 'on_shelf' else '上架' }}</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <div class="card">
+    <h2>馆藏信息</h2>
+    <dl class="kv">
+      <dt>ISBN</dt><dd>{{ book.isbn }}</dd>
+      <dt>分类号</dt><dd>{{ book.category or '—' }}</dd>
+      <dt>馆藏位置</dt><dd>{{ book.location or '—' }}</dd>
+      <dt>总册数</dt><dd>{{ book.total }} 册</dd>
+      <dt>可借册数</dt>
+      <dd>
+        {% if book.status == 'off_shelf' %}
+          <span class="badge gray">已下架</span>
+        {% elif book.available > 0 %}
+          <span class="badge green">可借 {{ book.available }} 册</span>
+        {% else %}
+          <span class="badge amber">已全部借出</span>
+        {% endif %}
+      </dd>
+      <dt>预约人数</dt><dd>{{ queue|length }} 人</dd>
+    </dl>
+    <div style="margin-top:16px">
+      {% if book.available > 0 and book.status == 'on_shelf' %}
+        <form class="inline" method="post" action="{{ url_for('circulation.self_borrow', book_id=book.id) }}">
+          <button class="btn" type="submit">立即借阅</button>
+        </form>
+      {% endif %}
+      {% if mine %}
+        <span class="badge blue">您已预约，排队中</span>
+        <form class="inline" method="post" action="{{ url_for('circulation.cancel', reservation_id=mine.id) }}">
+          <button class="btn ghost small" type="submit">取消预约</button>
+        </form>
+      {% elif book.available == 0 and book.status == 'on_shelf' %}
+        <form class="inline" method="post" action="{{ url_for('circulation.reserve', book_id=book.id) }}">
+          <button class="btn" type="submit">预约此书</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>预约队列</h2>
+    <table>
+      <thead><tr><th>读者</th><th>预约时间</th><th>状态</th></tr></thead>
+      <tbody>
+      {% for res in queue %}
+        <tr>
+          <td>{{ res.reader_name }}</td>
+          <td class="muted">{{ res.created_at }}</td>
+          <td>
+            {% if res.status == 'ready' %}<span class="badge green">可借</span>
+            {% else %}<span class="badge gray">排队中</span>{% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="empty">暂无预约</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>当前借阅者</h2>
+  <table>
+    <thead><tr><th>读者</th><th>借出日期</th><th>应还日期</th><th>状态</th></tr></thead>
+    <tbody>
+    {% for r in current %}
+      <tr>
+        <td>{{ r.reader_name }}<div class="muted">{{ r.reader_username }}</div></td>
+        <td>{{ r.borrow_date }}</td>
+        <td>{{ r.due_date }}</td>
+        <td>
+          {% if r|overdue_days > 0 %}<span class="badge red">逾期 {{ r|overdue_days }} 天</span>
+          {% else %}<span class="badge blue">借阅中</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="empty">当前无人借阅</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>最近归还记录</h2>
+  <table>
+    <thead><tr><th>读者</th><th>借出日期</th><th>归还日期</th><th>是否逾期</th></tr></thead>
+    <tbody>
+    {% for r in history %}
+      <tr>
+        <td>{{ r.reader_name }}</td>
+        <td>{{ r.borrow_date }}</td>
+        <td>{{ r.return_date }}</td>
+        <td>
+          {% if r|overdue_days > 0 %}<span class="badge red">逾期 {{ r|overdue_days }} 天</span>
+          {% else %}<span class="badge green">按期归还</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="empty">暂无归还记录</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

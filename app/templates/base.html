@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ library_name }}{% endblock %} · 图书管理系统</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <a href="{{ url_for('main.index') }}">
+      <strong>{{ library_name }}</strong><span>图书管理系统</span>
+    </a>
+  </div>
+  {% if g.user %}
+  <nav class="nav">
+    <a href="{{ url_for('books.index') }}">馆藏检索</a>
+    {% if g.user.role in ('librarian', 'admin') %}
+      <a href="{{ url_for('circulation.desk') }}">借还台</a>
+      <a href="{{ url_for('reports.index') }}">统计报表</a>
+      <a href="{{ url_for('admin.users') }}">读者管理</a>
+    {% endif %}
+    <a href="{{ url_for('circulation.my_borrows') }}">我的借阅</a>
+    <a href="{{ url_for('fines.index') }}">罚款管理</a>
+    {% if g.user.role == 'admin' %}
+      <a href="{{ url_for('admin.settings') }}">参数配置</a>
+      <a href="{{ url_for('admin.logs') }}">操作日志</a>
+      <a href="{{ url_for('admin.backup') }}">数据备份</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  <div class="userbox">
+    {% if g.user %}
+      <a class="chip" href="{{ url_for('auth.profile') }}">{{ g.user.name }} · {{ role_text[g.user.role] }}</a>
+      <a class="btn ghost small" href="{{ url_for('auth.logout') }}">退出</a>
+    {% else %}
+      <a class="btn small" href="{{ url_for('auth.login') }}">登录</a>
+    {% endif %}
+  </div>
+</header>
+
+<main class="page">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="foot">软件设计与开发实践 · 图书管理系统 · 孙熙伦 243401050210</footer>
+</body>
+</html>

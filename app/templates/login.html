@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}登录{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <h1>登录</h1>
+  <p class="sub">{{ library_name }} · 图书管理系统</p>
+  <form method="post">
+    <div class="field">
+      <label for="username">账号</label>
+      <input id="username" name="username" autocomplete="username" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn" type="submit" style="width:100%">登录</button>
+  </form>
+  <p class="muted" style="margin-top:16px;text-align:center">
+    还没有账号？<a href="{{ url_for('auth.register') }}">注册读者账号</a>
+  </p>
+  <p class="muted" style="text-align:center">演示账号：admin / admin123（管理员），lib01 / lib123456（馆员），student01 / s123456（学生）</p>
+</div>
+{% endblock %}

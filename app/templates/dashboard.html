@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}首页{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div>
+    <h1>您好，{{ g.user.name }}</h1>
+    <p class="sub">
+      {% if staff %}馆员工作台 · 今日概览{% else %}
+        {{ role_text[g.user.role] }}读者 · 借阅上限 {{ role_text[g.user.role] }}规则，逾期每天按 {{ rate|money }} 元计费
+      {% endif %}
+    </p>
+  </div>
+  <div>
+    {% if staff %}
+      <a class="btn" href="{{ url_for('circulation.desk') }}">进入借还台</a>
+    {% else %}
+      <a class="btn" href="{{ url_for('books.index', available='1') }}">查找图书</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if not staff %}
+  {% if overdue %}
+    <div class="notice" style="margin-bottom:16px">
+      您有 {{ overdue|length }} 本图书已逾期，请尽快归还，逾期将按每天 {{ rate|money }} 元产生罚款。
+    </div>
+  {% endif %}
+{% endif %}
+
+<div class="grid cols-4" style="margin-bottom:18px">
+  <div class="stat">
+    <div class="label">馆藏品种</div>
+    <div class="value">{{ stats.titles }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">馆藏总册数 / 可借</div>
+    <div class="value">{{ stats.copies }} <span class="muted">/ {{ stats.available }}</span></div>
+  </div>
+  <div class="stat">
+    <div class="label">当前外借</div>
+    <div class="value">{{ stats.borrowing }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">{{ '逾期未还' if staff else '未缴罚款' }}</div>
+    <div class="value danger">
+      {% if staff %}{{ stats.overdue }}{% else %}{{ my_unpaid|money }} 元{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if staff %}
+  <div class="grid cols-2">
+    <div class="card">
+      <h2>最新借阅动态</h2>
+      <table>
+        <thead><tr><th>读者</th><th>图书</th><th>借出</th><th>应还</th><th>状态</th></tr></thead>
+        <tbody>
+        {% for r in recent %}
+          <tr>
+            <td>{{ r.reader_name }}<div class="muted">{{ r.reader_username }}</div></td>
+            <td>{{ r.title }}</td>
+            <td>{{ r.borrow_date }}</td>
+            <td>{{ r.due_date }}</td>
+            <td>
+              {% if r.status == 'returned' %}
+                <span class="badge green">已归还</span>
+              {% elif r|overdue_days > 0 %}
+                <span class="badge red">逾期 {{ r|overdue_days }} 天</span>
+              {% else %}
+                <span class="badge blue">借阅中</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="empty">暂无借阅记录</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>最近操作日志</h2>
+      <table>
+        <thead><tr><th>时间</th><th>操作人</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for log in logs %}
+          <tr>
+            <td class="muted">{{ log.created_at }}</td>
+            <td>{{ log.username }}</td>
+            <td>{{ log.action }}<div class="muted">{{ log.detail }}</div></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="empty">暂无日志</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="card">
+    <div class="toolbar" style="margin-bottom:6px">
+      <h2 style="margin:0">当前借阅</h2>
+      <a class="muted" href="{{ url_for('circulation.my_borrows') }}">查看全部借阅记录 →</a>
+    </div>
+    <table>
+      <thead><tr><th>图书</th><th>借出日期</th><th>应还日期</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for r in records %}
+        <tr>
+          <td class="book-title">{{ r.title }}<div class="muted">{{ r.author }}</div></td>
+          <td>{{ r.borrow_date }}</td>
+          <td>{{ r.due_date }}</td>
+          <td>
+            {% if r|overdue_days > 0 %}
+              <span class="badge red">逾期 {{ r|overdue_days }} 天</span>
+            {% else %}
+              <span class="badge blue">借阅中</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if r|overdue_days == 0 %}
+            <form class="inline" method="post" action="{{ url_for('circulation.renew', record_id=r.id) }}">
+              <button class="btn ghost small" type="submit">续借</button>
+            </form>
+            {% endif %}
+            <form class="inline" method="post" action="{{ url_for('circulation.give_back', record_id=r.id) }}">
+              <button class="btn small" type="submit">归还</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="empty">暂无在借图书</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid cols-2">
+    <div class="card">
+      <h2>待缴罚款</h2>
+      <table>
+        <thead><tr><th>图书</th><th class="num">天数</th><th class="num">金额</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for f in my_fines %}
+          <tr>
+            <td>{{ f.title }}</td>
+            <td class="num">{{ f.days }}</td>
+            <td class="num">{{ f.amount|money }}</td>
+            <td>
+              <form class="inline" method="post" action="{{ url_for('fines.pay', fine_id=f.id) }}">
+                <button class="btn small" type="submit">缴纳</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="empty">暂无待缴罚款</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>我的预约</h2>
+      <table>
+        <thead><tr><th>图书</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for res in reservations %}
+          <tr>
+            <td>{{ res.title }}</td>
+            <td>
+              {% if res.status == 'ready' %}<span class="badge green">可借</span>
+              {% else %}<span class="badge gray">排队中</span>{% endif %}
+            </td>
+            <td>
+              <form class="inline" method="post" action="{{ url_for('circulation.cancel', reservation_id=res.id) }}">
+                <button class="btn ghost small" type="submit">取消</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="empty">暂无预约</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

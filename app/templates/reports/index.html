@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}统计报表{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div>
+    <h1>查询统计</h1>
+    <p class="sub">统计区间 {{ start }} 至 {{ end }}</p>
+  </div>
+  <div>
+    <a class="btn ghost" href="{{ url_for('reports.export', type='borrows', start=start, end=end) }}">导出借阅明细</a>
+    <a class="btn ghost" href="{{ url_for('reports.export', type='fines', start=start, end=end) }}">导出罚款流水</a>
+    <a class="btn ghost" href="{{ url_for('reports.export', type='inventory', start=start, end=end) }}">导出馆藏清单</a>
+    <a class="btn ghost" href="{{ url_for('reports.export', type='rank', start=start, end=end) }}">导出借阅排行</a>
+  </div>
+</div>
+
+<form class="card filters" method="get">
+  <div class="field">
+    <label>开始日期</label>
+    <input type="date" name="start" value="{{ start }}">
+  </div>
+  <div class="field">
+    <label>结束日期</label>
+    <input type="date" name="end" value="{{ end }}">
+  </div>
+  <div class="actions">
+    <button class="btn" type="submit">统计</button>
+    <a class="btn ghost" href="{{ url_for('reports.index') }}">本月</a>
+  </div>
+</form>
+
+<div class="grid cols-4" style="margin-bottom:18px">
+  <div class="stat"><div class="label">借出次数</div><div class="value">{{ data.borrows }}</div></div>
+  <div class="stat"><div class="label">归还次数</div><div class="value">{{ data.returns }}</div></div>
+  <div class="stat"><div class="label">借阅读者数</div><div class="value">{{ data.readers }}</div></div>
+  <div class="stat"><div class="label">区间罚款金额</div><div class="value danger">{{ data.fine_sum|money }} 元</div></div>
+</div>
+
+<div class="grid cols-2">
+  <div class="card">
+    <h2>图书借阅排行（Top 10）</h2>
+    <table>
+      <thead><tr><th>排名</th><th>图书</th><th class="num">借阅次数</th></tr></thead>
+      <tbody>
+      {% set peak = (data.top_books[0].times if data.top_books else 1) or 1 %}
+      {% for row in data.top_books %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>
+            <a href="{{ url_for('books.detail', book_id=row.id) }}">{{ row.title }}</a>
+            <div class="muted">{{ row.author }}</div>
+            <div class="chart-bar" style="margin-top:4px">
+              <span style="width: {{ (row.times / peak * 100)|round(0, 'floor')|int }}%"></span>
+            </div>
+          </td>
+          <td class="num">{{ row.times }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="empty">区间内无借阅数据</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>读者借阅排行（Top 10）</h2>
+    <table>
+      <thead><tr><th>排名</th><th>读者</th><th>角色</th><th class="num">借阅次数</th></tr></thead>
+      <tbody>
+      {% for row in data.top_readers %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ row.name }}<div class="muted">{{ row.username }}</div></td>
+          <td>{{ role_text.get(row.role, row.role) }}</td>
+          <td class="num">{{ row.times }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty">区间内无借阅数据</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <div class="card">
+    <h2>馆藏分类统计</h2>
+    <table>
+      <thead><tr><th>分类</th><th class="num">品种</th><th class="num">总册数</th><th class="num">可借</th></tr></thead>
+      <tbody>
+      {% for row in data.inventory %}
+        <tr>
+          <td>{{ row.category }}</td>
+          <td class="num">{{ row.titles }}</td>
+          <td class="num">{{ row.copies }}</td>
+          <td class="num">{{ row.available }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty">暂无馆藏数据</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>罚款统计（区间）</h2>
+    <table>
+      <thead><tr><th>状态</th><th class="num">笔数</th><th class="num">金额（元）</th></tr></thead>
+      <tbody>
+      {% for row in data.fines_by_status %}
+        <tr>
+          <td>{{ fine_status_text.get(row.status, row.status) }}</td>
+          <td class="num">{{ row.c }}</td>
+          <td class="num">{{ row.s|money }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="empty">区间内无罚款记录</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <h3>每日借出量</h3>
+    <table>
+      <thead><tr><th>日期</th><th class="num">借出册数</th></tr></thead>
+      <tbody>
+      {% for row in data.daily %}
+        <tr><td>{{ row.day }}</td><td class="num">{{ row.c }}</td></tr>
+      {% else %}
+        <tr><td colspan="2" class="empty">暂无数据</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

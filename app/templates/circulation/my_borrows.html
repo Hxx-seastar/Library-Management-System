@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}我的借阅{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div>
+    <h1>我的借阅</h1>
+    <p class="sub">共 {{ records|length }} 条借阅记录，其中逾期 {{ overdue|length }} 条</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('books.index') }}">去借书</a>
+</div>
+
+<div class="card">
+  <h2>借阅记录</h2>
+  <table>
+    <thead>
+      <tr><th>图书</th><th>ISBN</th><th>借出日期</th><th>应还日期</th><th>归还日期</th>
+      <th>续借</th><th>状态</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+    {% for r in records %}
+      <tr>
+        <td class="book-title">{{ r.title }}<div class="muted">{{ r.author }}</div></td>
+        <td class="muted">{{ r.isbn }}</td>
+        <td>{{ r.borrow_date }}</td>
+        <td>{{ r.due_date }}</td>
+        <td>{{ r.return_date or '—' }}</td>
+        <td>{{ r.renew_count }} 次</td>
+        <td>
+          {% if r.status == 'returned' %}
+            {% if r|overdue_days > 0 %}
+              <span class="badge amber">逾期归还 {{ r|overdue_days }} 天</span>
+            {% else %}
+              <span class="badge green">已归还</span>
+            {% endif %}
+          {% elif r|overdue_days > 0 %}
+            <span class="badge red">逾期 {{ r|overdue_days }} 天</span>
+          {% else %}
+            <span class="badge blue">借阅中</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if r.status == 'borrowed' %}
+            <form class="inline" method="post" action="{{ url_for('circulation.give_back', record_id=r.id) }}">
+              <button class="btn small" type="submit">归还</button>
+            </form>
+            {% if r|overdue_days == 0 %}
+            <form class="inline" method="post" action="{{ url_for('circulation.renew', record_id=r.id) }}">
+              <button class="btn ghost small" type="submit">续借</button>
+            </form>
+            {% endif %}
+          {% else %}
+            <span class="muted">—</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="empty">还没有借阅记录</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>我的预约</h2>
+  <table>
+    <thead><tr><th>图书</th><th>ISBN</th><th>预约时间</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for res in reservations %}
+      <tr>
+        <td>{{ res.title }}</td>
+        <td class="muted">{{ res.isbn }}</td>
+        <td>{{ res.created_at }}</td>
+        <td>
+          {% if res.status == 'waiting' %}<span class="badge gray">排队中</span>
+          {% elif res.status == 'ready' %}<span class="badge green">可借</span>
+          {% elif res.status == 'fulfilled' %}<span class="badge blue">已借出</span>
+          {% else %}<span class="badge gray">已取消</span>{% endif %}
+        </td>
+        <td>
+          {% if res.status in ('waiting', 'ready') %}
+          <form class="inline" method="post" action="{{ url_for('circulation.cancel', reservation_id=res.id) }}">
+            <button class="btn ghost small" type="submit">取消预约</button>
+          </form>
+          {% else %}<span class="muted">—</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="empty">暂无预约记录</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

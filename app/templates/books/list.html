@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}馆藏检索{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div>
+    <h1>馆藏检索</h1>
+    <p class="sub">共 {{ total }} 条结果{% if q %}，关键词“{{ q }}”{% endif %}</p>
+  </div>
+  {% if g.user.role in ('librarian', 'admin') %}
+    <a class="btn" href="{{ url_for('books.create') }}">新增图书</a>
+  {% endif %}
+</div>
+
+<form class="card filters" method="get">
+  <div class="field" style="flex:2">
+    <label>关键词</label>
+    <input name="q" value="{{ q }}" placeholder="书名 / 作者 / ISBN / 出版社">
+  </div>
+  <div class="field">
+    <label>分类</label>
+    <select name="category">
+      <option value="">全部分类</option>
+      {% for c in categories %}
+        <option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label>上架状态</label>
+    <select name="shelf">
+      <option value="all" {% if shelf == 'all' %}selected{% endif %}>全部</option>
+      <option value="on_shelf" {% if shelf == 'on_shelf' %}selected{% endif %}>在架</option>
+      <option value="off_shelf" {% if shelf == 'off_shelf' %}selected{% endif %}>已下架</option>
+    </select>
+  </div>
+  <div class="field" style="min-width:auto">
+    <label>&nbsp;</label>
+    <label style="display:flex;align-items:center;gap:6px;color:var(--text);font-size:13px">
+      <input type="checkbox" name="available" value="1" style="width:auto" {% if only_available %}checked{% endif %}>
+      仅看可借
+    </label>
+  </div>
+  <div class="actions">
+    <button class="btn" type="submit">检索</button>
+    <a class="btn ghost" href="{{ url_for('books.index') }}">重置</a>
+  </div>
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>图书</th><th>ISBN</th><th>分类</th><th>馆藏位置</th>
+        <th class="num">可借 / 总</th><th>状态</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for b in books %}
+      <tr>
+        <td>
+          <a class="book-title" href="{{ url_for('books.detail', book_id=b.id) }}">{{ b.title }}</a>
+          <div class="muted">{{ b.author }}{% if b.publisher %} · {{ b.publisher }}{% endif %}</div>
+        </td>
+        <td class="muted">{{ b.isbn }}</td>
+        <td>{{ b.category or '—' }}</td>
+        <td class="muted">{{ b.location or '—' }}</td>
+        <td class="num">
+          <strong {% if b.available == 0 %}style="color:var(--danger)"{% endif %}>{{ b.available }}</strong>
+          / {{ b.total }}
+        </td>
+        <td>
+          {% if b.status == 'off_shelf' %}
+            <span class="badge gray">已下架</span>
+          {% elif b.available > 0 %}
+            <span class="badge green">可借</span>
+          {% else %}
+            <span class="badge amber">已借完</span>
+          {% endif %}
+        </td>
+        <td>
+          <a class="btn ghost small" href="{{ url_for('books.detail', book_id=b.id) }}">详情</a>
+          {% if b.available > 0 and b.status == 'on_shelf' %}
+            <form class="inline" method="post" action="{{ url_for('circulation.self_borrow', book_id=b.id) }}">
+              <button class="btn small" type="submit">借阅</button>
+            </form>
+          {% elif b.available == 0 and b.status == 'on_shelf' %}
+            {% if b.id in my_reservations %}
+              <span class="badge blue">已预约</span>
+            {% else %}
+              <form class="inline" method="post" action="{{ url_for('circulation.reserve', book_id=b.id) }}">
+                <button class="btn small" type="submit">预约</button>
+              </form>
+            {% endif %}
+          {% endif %}
+          {% if g.user.role in ('librarian', 'admin') %}
+            <a class="btn ghost small" href="{{ url_for('books.edit', book_id=b.id) }}">编辑</a>
+            <form class="inline" method="post" action="{{ url_for('books.toggle', book_id=b.id) }}">
+              <button class="btn ghost small" type="submit">{{ '下架' if b.status == 'on_shelf' else '上架' }}</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="empty">没有符合条件的图书</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% if pages > 1 %}
+  <div class="pagination">
+    {% for p in range(1, pages + 1) %}
+      {% if p == page %}
+        <span class="current">{{ p }}</span>
+      {% else %}
+        <a href="{{ url_for('books.index', q=q, category=category, shelf=shelf, available='1' if only_available else None, page=p) }}">{{ p }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

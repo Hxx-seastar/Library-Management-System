@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ '新增图书' if mode == 'new' else '编辑图书' }}{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div>
+    <h1>{{ '新增图书' if mode == 'new' else '编辑图书' }}</h1>
+    <p class="sub">ISBN 唯一；可借册数由总册数减去当前在借册数自动计算</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('books.index') }}">返回列表</a>
+</div>
+
+<form class="card" method="post">
+  <div class="form-row">
+    <div class="field">
+      <label>ISBN *</label>
+      <input name="isbn" value="{{ book.isbn if book else '' }}" required>
+    </div>
+    <div class="field">
+      <label>书名 *</label>
+      <input name="title" value="{{ book.title if book else '' }}" required>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label>作者 *</label>
+      <input name="author" value="{{ book.author if book else '' }}" required>
+    </div>
+    <div class="field">
+      <label>出版社</label>
+      <input name="publisher" value="{{ book.publisher if book else '' }}">
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label>出版日期（YYYY-MM-DD）</label>
+      <input name="pub_date" value="{{ book.pub_date if book else '' }}" placeholder="2020-01-01">
+    </div>
+    <div class="field">
+      <label>分类号</label>
+      <input name="category" value="{{ book.category if book else '' }}" placeholder="如：计算机 / TP311">
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label>馆藏位置</label>
+      <input name="location" value="{{ book.location if book else '' }}" placeholder="如：A区-3排-01">
+    </div>
+    <div class="field">
+      <label>总册数 *</label>
+      <input name="total" type="number" min="1" value="{{ book.total if book else 1 }}" required>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="btn" type="submit">{{ '保存入库' if mode == 'new' else '保存修改' }}</button>
+    {% if mode == 'edit' %}
+      <a class="btn ghost" href="{{ url_for('books.detail', book_id=book_id) }}">取消</a>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

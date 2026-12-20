@@ -1,0 +1,18 @@
+# Python 运行产物
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# IDE / 编辑器缓存（VS、VS Code）
+.vs/
+.idea/
+.vscode/
+
+# 本地运行数据（数据库、备份）与密钥
+instance/
+*.sqlite3
+*.db
+.env
+*.log

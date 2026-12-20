@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}参数配置{% endblock %}
+{% block content %}
+<h1>系统参数配置</h1>
+<p class="sub">调整罚款标准、借阅上限、借阅期限与续借规则，保存后立即生效</p>
+
+<form class="card" method="post">
+  <div class="grid cols-2">
+    {% for key, label, kind in params %}
+      <div class="field">
+        <label>{{ label }}</label>
+        <input name="{{ key }}" value="{{ values[key] }}"
+               {% if kind == 'int' %}type="number" min="0" step="1"{% elif kind == 'float' %}type="number" min="0" step="0.01"{% endif %}>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="form-actions">
+    <button class="btn" type="submit">保存参数</button>
+    <a class="btn ghost" href="{{ url_for('admin.settings') }}">还原</a>
+  </div>
+</form>
+{% endblock %}

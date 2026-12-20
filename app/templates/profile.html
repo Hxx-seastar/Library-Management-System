@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}个人资料{% endblock %}
+{% block content %}
+<h1>个人资料</h1>
+<p class="sub">{{ g.user.username }} · {{ role_text[g.user.role] }} · 注册时间 {{ g.user.created_at }}</p>
+
+<div class="grid cols-2">
+  <form class="card" method="post">
+    <h2>基本信息</h2>
+    <div class="field">
+      <label>姓名</label>
+      <input name="name" value="{{ g.user.name }}" required>
+    </div>
+    <div class="field">
+      <label>手机</label>
+      <input name="phone" value="{{ g.user.phone or '' }}">
+    </div>
+    <div class="field">
+      <label>邮箱</label>
+      <input name="email" type="email" value="{{ g.user.email or '' }}">
+    </div>
+    <h3>修改密码（不改请留空）</h3>
+    <div class="field">
+      <label>原密码</label>
+      <input name="old_password" type="password" autocomplete="current-password">
+    </div>
+    <div class="field">
+      <label>新密码（至少 6 位）</label>
+      <input name="new_password" type="password" autocomplete="new-password">
+    </div>
+    <button class="btn" type="submit">保存</button>
+  </form>
+
+  <div class="card">
+    <h2>账号信息</h2>
+    <dl class="kv">
+      <dt>账号</dt><dd>{{ g.user.username }}</dd>
+      <dt>角色</dt><dd>{{ role_text[g.user.role] }}</dd>
+      <dt>状态</dt>
+      <dd><span class="badge {{ 'green' if g.user.status == 'active' else 'red' }}">{{ status_text[g.user.status] }}</span></dd>
+      <dt>借阅上限</dt><dd>由角色参数决定，可在借阅记录页查看</dd>
+      <dt>注册时间</dt><dd>{{ g.user.created_at }}</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}
